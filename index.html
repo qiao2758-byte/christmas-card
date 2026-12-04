@@ -124,7 +124,8 @@
   .stkctl input[type="range"] { flex:1; accent-color:#007AFF; }
   .note { font-size:12.5px; color:#8A8A8E; line-height:1.6; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
   #qrBox { text-align:center; }
-  #qrCanvas { width:232px; height:232px; border-radius:12px; border:1px solid #E3E3E8; }
+  #qrCanvas { display:none; }
+  #qrImg { width:232px; height:232px; border-radius:12px; border:1px solid #E3E3E8; background:#fff; -webkit-touch-callout:default; user-select:auto; -webkit-user-select:auto; }
   #qrLink { display:block; margin-top:12px; padding:10px 12px; background:#F7F7FA; border-radius:10px; font-size:11.5px; line-height:1.5; color:#3A3A3C; word-break:break-all; text-align:left; user-select:all; -webkit-user-select:all; font-family:ui-monospace,Menlo,monospace; }
   /* ---------- activation gate ---------- */
   #gate { position:fixed; inset:0; z-index:70; background:rgba(242,242,247,.94); display:flex; align-items:center; justify-content:center; padding:20px; overflow-y:auto; }
@@ -265,10 +266,13 @@
       <div class="btnrow" style="margin-top:0">
         <button class="mbtn" id="btnGenQR" type="button">生成二维码</button>
         <button class="mbtn ghost" id="btnCopy" type="button" hidden>复制链接</button>
+        <button class="mbtn ghost" id="btnSaveQR" type="button" hidden>保存二维码</button>
       </div>
       <p class="sub" id="qrHint" style="margin-top:10px"></p>
       <div id="qrBox" hidden>
-        <canvas id="qrCanvas" width="464" height="464" style="margin-top:14px"></canvas>
+        <canvas id="qrCanvas" width="464" height="464"></canvas>
+        <img id="qrImg" alt="贺卡二维码" style="margin-top:14px" />
+        <p class="note" style="margin-top:10px">长按二维码可保存到相册，或在微信里识别打开</p>
         <span id="qrLink"></span>
         <p class="note" id="qrNote" style="margin-top:10px"></p>
       </div>
@@ -536,7 +540,7 @@ function normalizeCfg(obj){
     out.ec = oneOf(obj.ec, ["taupe","cream","green","wine","navy","pink"], "taupe");
     out.sc = oneOf(obj.sc, ["bronze","gold","rose","red","green","blue"], "bronze");
     out.ft = oneOf(obj.ft, ["song","ma","long","zcool","kai"], "song");
-    out.ik = oneOf(obj.ik, ["brown","black","blue","wine","green","gold"], "brown");
+    out.ik = oneOf(obj.ik, ["brown","black","blue","wine","green","gold","creamw","lgold"], "brown");
     out.pp = oneOf(obj.pp, ["cream","white","kraft","parchment"], "cream");
     /* 信封样式 / 封面主题 / 星光树颜色：旧链接缺省 taupe/cat/gold */
     out.es = oneOf(obj.es, ["taupe","velvet","green"], "taupe"); /* 旧链接的横版 white 自动落回 taupe */
@@ -746,9 +750,9 @@ var FONTS = {
 var FONT_NAMES = { song:"宋体", ma:"马善政 · 毛笔", long:"龙藏体 · 行草", zcool:"站酷快乐体", kai:"楷体" };
 function msgFont(){ return FONTS[CFG.ft] || FONTS.song; }
 function coverFont(){ return CFG.ft === "song" ? FONTS.zcool : msgFont(); }
-var INKS = { brown:"#4a2c1a", black:"#22252a", blue:"#1f3a5f", wine:"#7a1f2b", green:"#1e4d3a", gold:"#9a6a1f" };
-var INKS_KRAFT = { brown:"#33200f", black:"#141518", blue:"#122740", wine:"#571220", green:"#0f2f20", gold:"#6b4711" };
-var INK_NAMES = { brown:"深棕", black:"墨黑", blue:"深蓝", wine:"酒红", green:"墨绿", gold:"金棕" };
+var INKS = { brown:"#4a2c1a", black:"#22252a", blue:"#1f3a5f", wine:"#7a1f2b", green:"#1e4d3a", gold:"#9a6a1f", creamw:"#f5ead6", lgold:"#e8c87a" };
+var INKS_KRAFT = { brown:"#33200f", black:"#141518", blue:"#122740", wine:"#571220", green:"#0f2f20", gold:"#6b4711", creamw:"#f5ead6", lgold:"#e8c87a" };
+var INK_NAMES = { brown:"深棕", black:"墨黑", blue:"深蓝", wine:"酒红", green:"墨绿", gold:"金棕", creamw:"奶油白", lgold:"浅金" };
 function inkColor(){ return (CFG.pp === "kraft" ? INKS_KRAFT : INKS)[CFG.ik] || INKS.brown; }
 var ENV_COLORS = { taupe:null, cream:"#eadfc6", green:"#2f5d43", wine:"#6e2434", navy:"#2b3f63", pink:"#d9a7b0" };
 var ENV_NAMES = { taupe:"灰褐 · 原色", cream:"奶油白", green:"深绿", wine:"酒红", navy:"藏蓝", pink:"雾粉" };
@@ -791,13 +795,20 @@ var COVER_STYLES = {
 var COVER_THEMES = {
   cat:     { ink:"#4a2c1a", inkKey:"brown", border:"#b98a4a", accent:"#b03030", tint:null,                 tintMode:null,       pp:"cream" },
   ginger:  { ink:"#4a2c1a", inkKey:"brown", border:"#c47b33", accent:"#c96a1e", tint:"rgba(216,150,70,0.10)", tintMode:null,    pp:"cream" },
-  cel:     { ink:"#1f3a5f", inkKey:"blue",  border:"#c9a227", accent:"#a5762a", tint:"rgba(201,162,39,0.05)", tintMode:null,    pp:"cream" },
+  cel:     { ink:"#e8c87a", inkKey:"lgold", border:"#c9a227", accent:"#a5762a", tint:"rgba(201,162,39,0.05)", tintMode:null,    pp:"cream" },
   rein:    { ink:"#2c4632", inkKey:"green", border:"#7d8c46", accent:"#b03030", tint:null,                 tintMode:null,       pp:"cream" },
-  startree:{ ink:"#ece7f7", inkKey:null,    border:"#c6cbdd", accent:"#ffd94d", tint:"#3a2d5e",            tintMode:"multiply", pp:"cream" }
+  startree:{ ink:"#f5ead6", inkKey:"creamw", border:"#c6cbdd", accent:"#ffd94d", tint:"#3a2d5e",            tintMode:"multiply", pp:"cream" }
 };
 function theme(){ return COVER_THEMES[CFG.cv] || COVER_THEMES.cat; }
 function effInkKey(){ return CFG.it === "1" ? CFG.ik : theme().inkKey; }
 function effInk(){ return CFG.it === "1" ? inkColor() : theme().ink; }
+/* 深色主题（星光树/星窗）保护：制作台切换到这两个封面时，若用户此前显式选过深色墨，
+   自动回落到该主题的浅色默认（it 清零跟随主题，色板选中态随 effInkKey 同步更新）；
+   用户之后手动改回深色会重新置 it=1，不再干预。收卡端不调用，旧链接显式墨色原样呈现 */
+var DARK_INK_KEYS = ["brown","black","blue","wine","green"];
+function autoInkForCover(){
+  if ((CFG.cv === "startree" || CFG.cv === "cel") && CFG.it === "1" && DARK_INK_KEYS.indexOf(CFG.ik) >= 0) CFG.it = "0";
+}
 function effPaperKey(){ return CFG.pt === "1" ? CFG.pp : (theme().pp || "cream"); }
 function hexA(hex, a){
   var c = hexRgb(hex);
@@ -2579,7 +2590,7 @@ function renderEditor(){
     { v:"cat", img:IMG.cover, label:"猫咪" }, { v:"ginger", img:IMG.coverGinger, label:"姜饼雪屋" },
     { v:"cel", img:IMG.coverCel, label:"星窗圣诞" }, { v:"rein", img:IMG.coverRein, label:"麋鹿" },
     { v:"startree", color:"#3a2d5e", label:"星光树" }
-  ], function(){ return CFG.cv; }, function(v){ CFG.cv = v; applyCoverStyle(); renderEditor(); });
+  ], function(){ return CFG.cv; }, function(v){ CFG.cv = v; autoInkForCover(); applyCoverStyle(); renderEditor(); });
   segButtons($("#segTc"), Object.keys(TREE_COLORS).map(function(k){ return [k, TREE_NAMES[k]]; }),
     function(){ return CFG.tc; }, function(v){ CFG.tc = v; applyTreeColor(); paintGlow(); S.glowTex.needsUpdate = true; });
   $("#tcRow").hidden = CFG.cv !== "startree";
@@ -2761,8 +2772,12 @@ function wireUI(){
     repaintAll();
     shareLink().then(function(link){
       var ok = drawQR($("#qrCanvas"), link);
+      var qim = $("#qrImg");
+      if (ok){ qim.src = $("#qrCanvas").toDataURL("image/png"); qim.hidden = false; }
+      else qim.hidden = true;
       $("#qrBox").hidden = false;
       $("#btnCopy").hidden = false;
+      $("#btnSaveQR").hidden = false;
       $("#qrLink").textContent = link;
       var note = $("#qrNote");
       if (!ok) note.textContent = "内容太长，二维码装不下了——请缩短寄语或减少贴纸再生成。";
@@ -2776,6 +2791,18 @@ function wireUI(){
     if (navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(link).then(function(){ toast("链接已复制"); }, function(){ toast("复制失败，请长按链接手动复制"); });
     } else toast("请长按链接手动复制");
+  });
+  $("#btnSaveQR").addEventListener("click", function(){
+    var qim = $("#qrImg");
+    if (!qim || !qim.src){ toast("请先生成二维码"); return; }
+    /* 微信内置浏览器不支持 a[download]，引导长按图片保存（img 本身可长按识别/保存） */
+    if (/MicroMessenger/i.test(navigator.userAgent || "")){ toast("请长按二维码图片保存"); return; }
+    var a = document.createElement("a");
+    a.href = qim.src;
+    a.download = "christmas-card-qr.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   });
 
   /* apply initial customisation (also covers recipient links) */
